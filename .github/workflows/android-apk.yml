@@ -1,0 +1,51 @@
+
+name: Build SKYDIVE Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "SKYDIVE_Mobile_PC_Source_v0_2.zip"
+      - ".github/workflows/android-apk.yml"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract SKYDIVE source
+        run: |
+          unzip -q SKYDIVE_Mobile_PC_Source_v0_2.zip -d extracted
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install Android SDK 35
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: "8.9"
+
+      - name: Build APK
+        working-directory: extracted/SKYDIVE_Full_Source_v0_2/mobile
+        run: gradle assembleDebug --no-daemon
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SKYDIVE-debug-APK
+          path: extracted/SKYDIVE_Full_Source_v0_2/mobile/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
